@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encuesta de visita · Sala Qhapaq Ñan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Paleta: páramo y laguna de Culebrillas
+   ============================================================ */
+:root{
+  --mist:#E4E8E3;        /* niebla del páramo: fondo */
+  --paper:#F7F9F6;       /* superficie de opciones */
+  --ink:#1E2A2E;         /* andesita: texto */
+  --ink-soft:#46575B;    /* texto secundario (5.9:1 sobre --mist) */
+  --line:#B9C2BB;        /* bordes */
+  --stone:#9AA39C;       /* piedra del camino */
+  --lagoon:#1D5C73;      /* laguna: acción y selección (7.3:1 con blanco) */
+  --lagoon-dark:#14455A;
+  --maize:#E2B23A;       /* maíz: marcador y anillo de foco */
+  --cochineal:#9E1B4B;   /* grana cochinilla: avisos */
+  --radius:14px;
+  --base: clamp(18px, 2.2vw + 6px, 32px);
+  --font:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+html{font-size:var(--base);-webkit-text-size-adjust:100%;}
+html.large-text{font-size:calc(var(--base) * 1.18);}
+*,*::before,*::after{box-sizing:border-box;}
+body{
+  margin:0;min-height:100vh;min-height:100dvh;
+  background:var(--mist);color:var(--ink);
+  font-family:var(--font);line-height:1.4;
+  display:flex;flex-direction:column;
+  -webkit-tap-highlight-color:transparent;
+}
+button,input,textarea{font:inherit;color:inherit;}
+button{cursor:pointer;touch-action:manipulation;}
+:focus-visible{outline:4px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 9px var(--maize);}
+[tabindex="-1"]:focus{outline:none;box-shadow:none;}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+
+/* ---------- Cabecera ---------- */
+.top{
+  display:flex;align-items:center;gap:.6rem;
+  padding:.8rem 1.2rem .4rem;max-width:1100px;width:100%;margin:0 auto;
+}
+.room-name{
+  margin-right:auto;font-weight:700;font-size:.8rem;color:var(--ink-soft);
+  background:none;border:0;padding:.4rem 0;letter-spacing:.01em;
+  user-select:none;-webkit-user-select:none;cursor:default;
+}
+.tool{
+  min-height:2.4rem;min-width:2.4rem;padding:.3rem .8rem;
+  border:2px solid var(--line);border-radius:999px;background:var(--paper);
+  font-size:.72rem;font-weight:700;color:var(--ink);
+}
+.tool[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff;}
+.tool.exit{border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:.2em;}
+
+/* ---------- Camino de progreso ---------- */
+.road-wrap{max-width:1100px;width:100%;margin:0 auto;padding:0 1.2rem;}
+.road{width:100%;height:auto;display:block;overflow:visible;}
+.road .seg{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;}
+.road .seg.todo{stroke:var(--stone);stroke-dasharray:14 9;}
+.road .seg.done{stroke:var(--lagoon);}
+.road .tambo{stroke-width:3;}
+.road .tambo.todo{fill:var(--paper);stroke:var(--stone);}
+.road .tambo.done{fill:var(--lagoon);stroke:var(--lagoon);}
+.road .tambo.now{fill:var(--maize);stroke:var(--ink);}
+.road .chasqui{transition:transform .6s cubic-bezier(.4,.1,.2,1);}
+.road .chasqui circle{fill:var(--maize);stroke:var(--ink);stroke-width:3;}
+.progress-text{margin:.35rem 0 0;font-size:.78rem;color:var(--ink-soft);font-weight:700;}
+
+/* ---------- Contenido ---------- */
+main{
+  flex:1;width:100%;max-width:1100px;margin:0 auto;
+  padding:1.4rem 1.2rem 8.5rem;
+}
+.q-intro{margin:0 0 .6rem;color:var(--ink-soft);font-size:.9rem;max-width:34em;}
+h1,h2{margin:0;line-height:1.18;}
+h2.q{font-size:1.45rem;font-weight:700;max-width:24em;margin-bottom:.5rem;}
+.q-help{margin:0 0 1.2rem;color:var(--ink-soft);font-size:.85rem;}
+fieldset{border:0;margin:0;padding:0;min-width:0;}
+legend{padding:0;width:100%;}
+
+/* Opciones (radio / casilla) */
+.opts{display:grid;gap:.7rem;margin-top:.4rem;}
+.opt{
+  position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1rem;
+  min-height:2.9rem;padding:.75rem 1.1rem;
+  background:var(--paper);border:2px solid var(--line);border-radius:var(--radius);
+  cursor:pointer;user-select:none;-webkit-user-select:none;
+  transition:background-color .15s, border-color .15s, color .15s;
+}
+.opt input{position:absolute;opacity:0;width:1px;height:1px;}
+.mark{
+  width:1.35rem;height:1.35rem;border:3px solid var(--ink-soft);background:#fff;
+  display:grid;place-items:center;flex:none;
+}
+.opt.radio .mark{border-radius:50%;}
+.opt.check .mark{border-radius:6px;}
+.mark svg{width:80%;height:80%;opacity:0;}
+.opt:has(input:checked){background:var(--lagoon);border-color:var(--lagoon);color:#fff;}
+.opt:has(input:checked) .mark{border-color:#fff;background:#fff;}
+.opt:has(input:checked) .mark svg{opacity:1;}
+.opt:has(input:focus-visible){outline:4px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 9px var(--maize);}
+.opt:active{transform:scale(.99);}
+
+/* Escala de acuerdo: 5 losas en fila */
+.likert{display:grid;grid-template-columns:repeat(5,1fr);gap:.55rem;margin-top:.6rem;}
+.likert .opt{
+  grid-template-columns:1fr;grid-template-rows:auto 1fr;justify-items:center;align-items:start;
+  text-align:center;padding:1rem .5rem 1.1rem;gap:.5rem;min-height:9rem;
+}
+.likert .num{font-size:1.6rem;font-weight:700;line-height:1;}
+.likert .lbl{font-size:.72rem;line-height:1.25;}
+.likert-ends{display:flex;justify-content:space-between;font-size:.72rem;color:var(--ink-soft);margin-top:.45rem;}
+@media (max-width:640px){
+  .likert{grid-template-columns:1fr;}
+  .likert .opt{grid-template-columns:auto 1fr;grid-template-rows:auto;justify-items:start;text-align:left;min-height:2.9rem;padding:.7rem 1rem;align-items:center;}
+  .likert-ends{display:none;}
+}
+
+.counter{margin:1rem 0 0;font-weight:700;font-size:.85rem;color:var(--ink-soft);}
+.hint{min-height:1.4em;margin:.6rem 0 0;color:var(--cochineal);font-weight:700;font-size:.85rem;}
+.other-field{margin-top:.8rem;display:none;}
+.other-field.show{display:block;}
+.other-field label{display:block;font-size:.85rem;color:var(--ink-soft);margin-bottom:.3rem;}
+.other-field input{
+  width:100%;min-height:2.6rem;padding:.5rem .8rem;border:2px solid var(--line);
+  border-radius:var(--radius);background:#fff;font-size:.95rem;
+}
+
+/* ---------- Pantallas de inicio, gracias ---------- */
+.fill{min-height:calc(100vh - 7.5rem);min-height:calc(100dvh - 7.5rem);display:flex;flex-direction:column;}
+.fill > .stack{margin-top:auto;padding-top:2rem;}
+main.no-nav{padding-bottom:2rem;}
+.hero{padding-top:1.5rem;}
+.hero h1{font-size:2.3rem;max-width:14em;}
+.hero .en{font-size:1.15rem;color:var(--ink-soft);margin:.6rem 0 0;max-width:24em;}
+.road-big{margin:3rem 0 2.4rem;}
+.hero .lead{font-size:1rem;margin:0;max-width:28em;}
+.stack{display:grid;gap:.9rem;max-width:40rem;}
+.screen-text{font-size:1rem;}
+.screen-text p{max-width:30em;}
+.screen-text p{margin:0 0 .8rem;}
+.fact{
+  margin:0;padding:1.2rem 1.4rem;border-left:8px solid var(--maize);
+  background:var(--paper);border-radius:0 var(--radius) var(--radius) 0;max-width:32em;
+}
+.fact h2{font-size:1rem;margin-bottom:.4rem;}
+.fact p{margin:0;}
+.muted{color:var(--ink-soft);font-size:.85rem;}
+
+/* ---------- Botones ---------- */
+.btn{
+  min-height:3rem;padding:.6rem 1.6rem;border-radius:var(--radius);
+  font-weight:700;font-size:1rem;border:3px solid var(--lagoon);
+  background:var(--lagoon);color:#fff;
+}
+.btn:active{background:var(--lagoon-dark);}
+.btn.secondary{background:transparent;color:var(--lagoon);}
+.btn.big{min-height:3.6rem;font-size:1.1rem;width:100%;text-align:left;padding-left:1.4rem;}
+.btn[aria-disabled="true"]{background:var(--line);border-color:var(--line);color:var(--ink-soft);}
+
+.nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:5;
+  background:var(--mist);border-top:2px solid var(--line);
+  padding:.9rem 1.2rem calc(.9rem + env(safe-area-inset-bottom));
+}
+.nav-inner{max-width:1100px;margin:0 auto;display:flex;gap:1rem;}
+.nav .btn{flex:1;}
+.nav .btn.next{flex:2;}
+
+/* ---------- Diálogos ---------- */
+dialog{
+  border:0;border-radius:20px;padding:1.6rem 1.6rem 1.4rem;max-width:min(92vw,34rem);
+  background:var(--paper);color:var(--ink);box-shadow:0 20px 60px rgba(30,42,46,.35);
+}
+dialog::backdrop{background:rgba(30,42,46,.6);}
+dialog h2{font-size:1.3rem;margin-bottom:.6rem;}
+dialog p{margin:0 0 1.2rem;}
+.dlg-actions{display:grid;gap:.7rem;}
+.staff dl{display:grid;grid-template-columns:auto 1fr;gap:.3rem 1rem;font-size:.8rem;margin:0 0 1.2rem;}
+.staff dt{color:var(--ink-soft);}
+.staff dd{margin:0;font-weight:700;}
+.staff .btn{font-size:.85rem;min-height:2.6rem;}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none !important;animation:none !important;}
+}
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <button type="button" class="room-name" id="roomName" tabindex="-1" aria-hidden="true">Sala Qhapaq Ñan · Museo Pumapungo</button>
+  <button type="button" class="tool" id="langBtn"></button>
+  <button type="button" class="tool" id="sizeBtn" aria-pressed="false"></button>
+  <button type="button" class="tool exit" id="exitBtn" hidden></button>
+</header>
+
+<div class="road-wrap" id="roadWrap" hidden>
+  <div id="road"></div>
+  <p class="progress-text" id="progressText"></p>
+</div>
+
+<main id="main" tabindex="-1"></main>
+
+<div class="nav" id="nav" hidden>
+  <div class="nav-inner">
+    <button type="button" class="btn secondary" id="backBtn"></button>
+    <button type="button" class="btn next" id="nextBtn"></button>
+  </div>
+</div>
+
+<div class="sr-only" aria-live="polite" id="live"></div>
+
+<dialog id="idleDlg" aria-labelledby="idleTitle">
+  <h2 id="idleTitle"></h2>
+  <p id="idleBody"></p>
+  <div class="dlg-actions"><button type="button" class="btn big" id="idleStay"></button></div>
+</dialog>
+
+<dialog id="exitDlg" aria-labelledby="exitTitle">
+  <h2 id="exitTitle"></h2>
+  <p id="exitBody"></p>
+  <div class="dlg-actions">
+    <button type="button" class="btn big" id="exitStay"></button>
+    <button type="button" class="btn big secondary" id="exitConfirm"></button>
+  </div>
+</dialog>
+
+<dialog id="staffDlg" class="staff" aria-labelledby="staffTitle" lang="es">
+  <h2 id="staffTitle">Panel del personal</h2>
+  <dl id="staffStats"></dl>
+  <div class="dlg-actions">
+    <button type="button" class="btn" id="staffRetry">Reintentar envío</button>
+    <button type="button" class="btn secondary" id="staffCsv">Descargar respaldo CSV</button>
+    <button type="button" class="btn secondary" id="staffClose">Cerrar</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+/* ============================================================
+   CONFIGURACIÓN — edite solo este bloque
+   ============================================================ */
+const CONFIG = {
+  // URL de la aplicación web de Google Apps Script (termina en /exec).
+  // Vacía = modo demostración: las respuestas solo se guardan en este equipo.
+  ENDPOINT: "https://script.google.com/macros/s/AKfycbw1ZlUOOlDWfmHQsHmaZqUInq7GApAQw__FovabVJUhhdHHfOgDh6TlS4W6ssEYTLurlA/exec",
+  // Debe coincidir con TOKEN en el Apps Script. Es una barrera básica contra envíos ajenos, no una contraseña segura.
+  TOKEN: "qn-pumapungo-2026",
+  KIOSK_ID: "pumapungo-sala-qn-01",
+  VERSION: "1.0",
+  INCLUDE_PROFILE: false,   // true = añade 3 preguntas de perfil (edad, procedencia, compañía) después de P10
+  SAVE_PARTIAL: true,       // guarda encuestas abandonadas a medias, marcadas como incompletas
+  SAVE_DECLINED: true,      // registra (sin respuestas) a quien no acepta participar, para calcular la tasa de respuesta
+  IDLE_SECONDS: 75,         // inactividad antes de preguntar "¿Sigue ahí?"
+  WARNING_SECONDS: 20,      // segundos del aviso antes de volver al inicio
+  THANKS_SECONDS: 15,       // segundos de la pantalla de agradecimiento
+  RETRY_SECONDS: 60         // reintento de envío de respuestas pendientes
+};
+
+/* ============================================================
+   TEXTOS
+   ============================================================ */
+const T = {
+  es: {
+    other: "English", otherLang: "en", size: "Letra grande", exit: "Salir",
+    back: "Atrás", next: "Siguiente", send: "Enviar respuestas",
+    progress: (n, t) => `Pregunta ${n} de ${t}`,
+    part: (p, t) => ` (parte ${p} de ${t})`,
+    profileProgress: (p, t) => `Datos finales, ${p} de ${t}`,
+    welcomeTitle: "¿Cómo fue su recorrido por el Qhapaq Ñan?",
+    welcomeLead: "Son 10 preguntas y toma unos 5 minutos.",
+    startEs: "Comenzar en español", startEn: "Start in English",
+    consentTitle: "Antes de empezar",
+    consentBody: [
+      "Esta encuesta es anónima: no pedimos su nombre ni datos de contacto.",
+      "Sus respuestas ayudarán al Museo Pumapungo y a la Universidad Politécnica Salesiana a mejorar esta sala.",
+      "Si es menor de edad, responda junto a un adulto responsable."
+    ],
+    consentQ: "¿Acepta participar?",
+    consentYes: "Sí, acepto participar", consentNo: "No, gracias",
+    declinedTitle: "Gracias por su visita",
+    declinedBody: "Puede responder la encuesta cuando quiera desde esta pantalla.",
+    needOne: "Elija una opción para continuar.",
+    needAny: "Elija al menos una opción para continuar.",
+    maxHint: m => `Puede elegir hasta ${m}. Quite una para elegir otra.`,
+    counter: (c, m) => `${c} de ${m} elegidas`,
+    pickOne: "Elija una opción.",
+    pickUpTo: m => `Elija hasta ${m}.`,
+    pickAll: "Marque todas las que correspondan.",
+    likert: ["Totalmente en desacuerdo", "En desacuerdo", "Ni de acuerdo ni en desacuerdo", "De acuerdo", "Totalmente de acuerdo"],
+    likertHelp: "Elija de 1 a 5.",
+    otherLabel: "Escriba cuál (opcional)",
+    idleTitle: "¿Sigue ahí?",
+    idleBody: s => `La encuesta volverá al inicio en ${s} segundos.`,
+    idleStay: "Sigo aquí",
+    exitTitle: "¿Terminar la encuesta ahora?",
+    exitBody: "Se guardarán las respuestas que ya dio.",
+    exitBodyNoSave: "Las respuestas que dio no se guardarán.",
+    exitStay: "Seguir respondiendo", exitConfirm: "Terminar",
+    thanksTitle: "Gracias por compartir su visita",
+    factTitle: "Un dato para el camino",
+    fact: "El Qhapaq Ñan atraviesa seis países: Argentina, Bolivia, Chile, Colombia, Ecuador y Perú. Es Patrimonio Mundial de la UNESCO desde 2014.",
+    thanksReturn: s => `Esta pantalla volverá al inicio en ${s} segundos.`,
+    home: "Volver al inicio",
+    room: "Sala Qhapaq Ñan, Museo Pumapungo"
+  },
+  en: {
+    other: "Español", otherLang: "es", size: "Large text", exit: "Exit",
+    back: "Back", next: "Next", send: "Send answers",
+    progress: (n, t) => `Question ${n} of ${t}`,
+    part: (p, t) => ` (part ${p} of ${t})`,
+    profileProgress: (p, t) => `About you, ${p} of ${t}`,
+    welcomeTitle: "How was your journey along the Qhapaq Ñan?",
+    welcomeLead: "There are 10 questions and it takes about 5 minutes.",
+    startEs: "Comenzar en español", startEn: "Start in English",
+    consentTitle: "Before you start",
+    consentBody: [
+      "This survey is anonymous: we do not ask for your name or contact details.",
+      "Your answers will help the Pumapungo Museum and the Universidad Politécnica Salesiana improve this room.",
+      "If you are under 18, please answer together with a responsible adult."
+    ],
+    consentQ: "Do you agree to take part?",
+    consentYes: "Yes, I agree to take part", consentNo: "No, thank you",
+    declinedTitle: "Thank you for your visit",
+    declinedBody: "You can take the survey at any time from this screen.",
+    needOne: "Choose an option to continue.",
+    needAny: "Choose at least one option to continue.",
+    maxHint: m => `You can choose up to ${m}. Remove one to choose another.`,
+    counter: (c, m) => `${c} of ${m} chosen`,
+    pickOne: "Choose one option.",
+    pickUpTo: m => `Choose up to ${m}.`,
+    pickAll: "Select all that apply.",
+    likert: ["Strongly disagree", "Disagree", "Neither agree nor disagree", "Agree", "Strongly agree"],
+    likertHelp: "Choose from 1 to 5.",
+    otherLabel: "Tell us what (optional)",
+    idleTitle: "Are you still there?",
+    idleBody: s => `The survey will return to the start in ${s} seconds.`,
+    idleStay: "I'm still here",
+    exitTitle: "End the survey now?",
+    exitBody: "The answers you have given will be saved.",
+    exitBodyNoSave: "The answers you have given will not be saved.",
+    exitStay: "Keep answering", exitConfirm: "End survey",
+    thanksTitle: "Thank you for sharing your visit",
+    factTitle: "A fact for the road",
+    fact: "The Qhapaq Ñan crosses six countries: Argentina, Bolivia, Chile, Colombia, Ecuador and Peru. It has been a UNESCO World Heritage Site since 2014.",
+    thanksReturn: s => `This screen will return to the start in ${s} seconds.`,
+    home: "Back to start",
+    room: "Qhapaq Ñan room, Pumapungo Museum"
+  }
+};
+
+/* ============================================================
+   PREGUNTAS
+   Códigos de respuesta estables: se guardan los códigos, no los textos.
+   ============================================================ */
+const ELEMENTS = [
+  { code: "video", es: "Videodocumental del tramo Achupallas–Ingapirca", en: "Documentary on the Achupallas–Ingapirca section" },
+  { code: "ilustraciones", es: "Ilustraciones de la cosmovisión andina", en: "Illustrations of the Andean worldview" },
+  { code: "maqueta", es: "Maqueta interactiva del Qhapaq Ñan en Sudamérica", en: "Interactive model of the Qhapaq Ñan across South America" },
+  { code: "poster_recursos", es: "Póster de recursos educativos", en: "Poster of educational resources" },
+  { code: "poster_videojuego", es: "Póster de la propuesta de videojuego", en: "Poster of the video game proposal" },
+  { code: "ninguno", es: "Ninguno en particular", en: "None in particular" }
+];
+const P5_INTRO = { es: "Para cada afirmación, elija un elemento de la sala.", en: "For each statement, choose one element of the room." };
+
+const QUESTIONS = [
+  { id: "p1", num: 1, type: "likert",
+    text: { es: "Me sentí interesado/a e involucrado/a mientras recorría la sala.", en: "I felt interested and engaged while exploring the room." } },
+  { id: "p2", num: 2, type: "likert",
+    text: { es: "La sala me hizo sentir una conexión personal con el Qhapaq Ñan y con los pueblos andinos.", en: "The room made me feel a personal connection with the Qhapaq Ñan and with Andean peoples." } },
+  { id: "p3", num: 3, type: "likert",
+    text: { es: "La visita fue significativa para mí: me dejó algo en qué pensar.", en: "The visit was meaningful to me: it gave me something to think about." } },
+  { id: "p4", num: 4, type: "multi", max: 3, shuffle: true,
+    text: { es: "Elija hasta 3 palabras que describan cómo se sintió en la sala.", en: "Choose up to 3 words that describe how you felt in the room." },
+    // Cada opción corresponde a una dimensión DoVE (Packer, Ballantyne y Bond, 2018)
+    options: [
+      { code: "atento", dove: "attention", es: "Atento/a", en: "Attentive" },
+      { code: "fascinado", dove: "fascination", es: "Fascinado/a", en: "Fascinated" },
+      { code: "admirado", dove: "aesthetic appreciation", es: "Admirado/a por su belleza", en: "Struck by its beauty" },
+      { code: "entusiasmado", dove: "excitement", es: "Entusiasmado/a", en: "Excited" },
+      { code: "conectado", dove: "connection", es: "Conectado/a con mis raíces o con otras culturas", en: "Connected to my roots or to other cultures" },
+      { code: "reflexivo", dove: "reflective engagement", es: "Reflexivo/a", en: "Reflective" },
+      { code: "en_calma", dove: "peacefulness", es: "En calma", en: "Calm" },
+      { code: "inspirado", dove: "personal growth", es: "Inspirado/a para aprender más", en: "Inspired to learn more" },
+      { code: "acompanado", dove: "togetherness", es: "Acompañado/a, compartiendo con otros", en: "In good company, sharing with others" },
+      { code: "confundido", dove: "tension", es: "Confundido/a o incómodo/a", en: "Confused or uncomfortable" }
+    ] },
+  { id: "p5a", num: 5, part: 1, parts: 2, type: "single", intro: P5_INTRO,
+    text: { es: "El que más me ayudó a aprender sobre el Qhapaq Ñan", en: "The one that helped me learn the most about the Qhapaq Ñan" },
+    options: ELEMENTS },
+  { id: "p5b", num: 5, part: 2, parts: 2, type: "single", intro: P5_INTRO,
+    text: { es: "El que más me hizo sentir identificado/a o conectado/a", en: "The one that made me feel most identified or connected" },
+    options: ELEMENTS },
+  { id: "p6", num: 6, type: "single",
+    text: { es: "Según lo que vio en la sala, ¿por cuántos países actuales pasa el Qhapaq Ñan?", en: "Based on what you saw in the room, how many present-day countries does the Qhapaq Ñan cross?" },
+    options: [
+      { code: "2", es: "2", en: "2" }, { code: "4", es: "4", en: "4" },
+      { code: "6", es: "6", en: "6" }, { code: "8", es: "8", en: "8" },
+      { code: "ns", es: "No estoy seguro/a", en: "I'm not sure" }
+    ] },
+  { id: "p7", num: 7, type: "likert",
+    text: { es: "Después de la visita, podría explicar a otra persona qué fue el Qhapaq Ñan y para qué servía.", en: "After the visit, I could explain to someone else what the Qhapaq Ñan was and what it was used for." } },
+  { id: "p8", num: 8, type: "multi", max: 2, shuffle: true, exclusive: ["ninguna"],
+    text: { es: "¿Cuáles de estas ideas se lleva de la sala?", en: "Which of these ideas do you take away from the room?" },
+    options: [
+      { code: "red_caminos", es: "El Qhapaq Ñan fue una red de caminos que unió a los pueblos de los Andes", en: "The Qhapaq Ñan was a network of roads that connected the peoples of the Andes" },
+      { code: "tramo_achupallas", es: "El tramo Achupallas–Ingapirca es parte del Qhapaq Ñan en Ecuador", en: "The Achupallas–Ingapirca section is part of the Qhapaq Ñan in Ecuador" },
+      { code: "cosmovision", es: "En la cosmovisión andina, el territorio y la naturaleza tienen un sentido sagrado", en: "In the Andean worldview, land and nature have a sacred meaning" },
+      { code: "camino_vivo", es: "El camino sigue vivo: hay comunidades que hoy lo usan y lo cuidan", en: "The road is still alive: communities use it and care for it today" },
+      { code: "unesco", es: "El Qhapaq Ñan es Patrimonio Mundial reconocido por la UNESCO", en: "The Qhapaq Ñan is a World Heritage Site recognized by UNESCO" },
+      // Afirmación falsa de control: detecta respuestas al azar
+      { code: "falsa_espanoles", es: "El Qhapaq Ñan lo construyeron los españoles durante la Colonia", en: "The Qhapaq Ñan was built by the Spanish during colonial times" },
+      { code: "ninguna", es: "Ninguna de estas", en: "None of these" }
+    ] },
+  { id: "p9", num: 9, type: "likert",
+    text: { es: "Después de la visita, considero importante proteger el Qhapaq Ñan y los saberes de las comunidades que viven junto a él.", en: "After the visit, I consider it important to protect the Qhapaq Ñan and the knowledge of the communities that live along it." } },
+  { id: "p10", num: 10, type: "multi", max: 0, exclusive: ["nada"], other: "otro",
+    text: { es: "¿Qué le gustaría hacer después de esta visita?", en: "What would you like to do after this visit?" },
+    options: [
+      { code: "recorrer_tramo", es: "Recorrer un tramo del Qhapaq Ñan, como Achupallas–Ingapirca", en: "Walk a section of the Qhapaq Ñan, such as Achupallas–Ingapirca" },
+      { code: "buscar_info", es: "Buscar más información sobre el Qhapaq Ñan o la cosmovisión andina", en: "Look for more information about the Qhapaq Ñan or the Andean worldview" },
+      { code: "usar_recursos", es: "Usar los recursos educativos de la sala (en casa, en clase, con mi familia)", en: "Use the room's educational resources (at home, in class, with my family)" },
+      { code: "jugar_videojuego", es: "Jugar el videojuego cuando esté disponible", en: "Play the video game when it is available" },
+      { code: "recomendar", es: "Recomendar la sala a otras personas", en: "Recommend the room to others" },
+      { code: "volver_museo", es: "Volver al museo", en: "Come back to the museum" },
+      { code: "nada", es: "Nada en particular", en: "Nothing in particular" },
+      { code: "otro", es: "Otro", en: "Other" }
+    ] }
+];
+
+const PROFILE = [
+  { id: "edad", profile: 1, type: "single",
+    text: { es: "Su edad", en: "Your age" },
+    options: [
+      { code: "menos_18", es: "Menos de 18", en: "Under 18" }, { code: "18_29", es: "18 a 29", en: "18 to 29" },
+      { code: "30_44", es: "30 a 44", en: "30 to 44" }, { code: "45_64", es: "45 a 64", en: "45 to 64" },
+      { code: "65_mas", es: "65 o más", en: "65 or over" }, { code: "nd", es: "Prefiero no decir", en: "Prefer not to say" }
+    ] },
+  { id: "procedencia", profile: 2, type: "single",
+    text: { es: "¿De dónde nos visita?", en: "Where are you visiting from?" },
+    options: [
+      { code: "cuenca", es: "Cuenca", en: "Cuenca" }, { code: "ecuador", es: "Otra ciudad de Ecuador", en: "Another city in Ecuador" },
+      { code: "extranjero", es: "Otro país", en: "Another country" }, { code: "nd", es: "Prefiero no decir", en: "Prefer not to say" }
+    ] },
+  { id: "compania", profile: 3, type: "single",
+    text: { es: "¿Con quién vino hoy?", en: "Who did you come with today?" },
+    options: [
+      { code: "solo", es: "Solo/a", en: "Alone" }, { code: "familia", es: "En familia", en: "With family" },
+      { code: "amigos", es: "Con amigos", en: "With friends" }, { code: "grupo_escolar", es: "Con un grupo escolar o de estudio", en: "With a school or study group" },
+      { code: "otro_grupo", es: "Con otro grupo", en: "With another group" }
+    ] }
+];
+
+const FLOW = CONFIG.INCLUDE_PROFILE ? QUESTIONS.concat(PROFILE) : QUESTIONS.slice();
+const TOTAL_Q = 10;
+
+/* Columnas que se envían (deben coincidir con HEADERS del Apps Script) */
+const FIELDS = ["response_id","kiosk_id","version","lang","consent","completed","end_reason","last_step",
+  "started_at","finished_at","duration_s","large_text",
+  "p1","p2","p3","p4","p5a","p5b","p6","p6_correcta","p7","p8","p8_control_falsa","p9","p10","p10_otro",
+  "edad","procedencia","compania","p4_orden","p8_orden"];
+
+/* ============================================================
+   ESTADO
+   ============================================================ */
+const state = { lang: "es", screen: "welcome", step: 0, answers: {}, order: {}, startedAt: 0, responseId: "", saved: false };
+const $ = id => document.getElementById(id);
+const t = () => T[state.lang];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function uuid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16);
+  });
+}
+function shuffle(a) {
+  const b = a.slice();
+  for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+  return b;
+}
+
+/* ---------- Almacenamiento local (tolerante a fallos) ---------- */
+const mem = {};
+const store = {
+  get(k) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : []; } catch (e) { return mem[k] || []; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { mem[k] = v; } }
+};
+const QKEY = "qn_queue", AKEY = "qn_archive";
+
+/* ============================================================
+   CAMINO DE PROGRESO
+   ============================================================ */
+function roadSVG(current, big) {
+  // 10 tambos sobre un trazo escalonado, como andenes y gradas del camino
+  const n = TOTAL_Q, w = 1000, h = big ? 230 : 70, pad = 24;
+  const hi = big ? 40 : 16, lo = big ? 200 : 54;
+  const xs = [...Array(n)].map((_, i) => pad + i * (w - 2 * pad) / (n - 1));
+  const ys = xs.map((_, i) => i % 2 === 0 ? lo : hi);
+  let segs = "";
+  for (let i = 0; i < n - 1; i++) {
+    const xm = (xs[i] + xs[i + 1]) / 2;
+    const d = `M${xs[i]},${ys[i]} H${xm} V${ys[i + 1]} H${xs[i + 1]}`;
+    segs += `<path class="seg ${i + 1 < current ? "done" : "todo"}" d="${d}"/>`;
+  }
+  let tambos = "";
+  const s = big ? 30 : 18;
+  for (let i = 0; i < n; i++) {
+    const cls = i + 1 < current ? "done" : (i + 1 === current ? "now" : "todo");
+    tambos += `<rect class="tambo ${cls}" x="${xs[i] - s / 2}" y="${ys[i] - s / 2}" width="${s}" height="${s}" rx="3"/>`;
+  }
+  const ci = Math.min(Math.max(current, 1), n) - 1;
+  const chasqui = current > 0
+    ? `<g class="chasqui" style="transform:translate(${xs[ci]}px,${ys[ci] - (big ? 42 : 26)}px)"><circle r="${big ? 14 : 9}"/></g>` : "";
+  return `<svg class="road ${big ? "road-big" : ""}" viewBox="-10 -14 ${w + 20} ${h + 20}" role="img" aria-hidden="true" focusable="false">${segs}${tambos}${chasqui}</svg>`;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function setChrome() {
+  document.documentElement.lang = state.lang;
+  const L = t();
+  $("langBtn").textContent = L.other;
+  $("langBtn").setAttribute("lang", L.otherLang);
+  $("sizeBtn").textContent = "Aa  " + L.size;
+  $("exitBtn").textContent = L.exit;
+  $("roomName").textContent = L.room;
+  const inSurvey = state.screen === "q" || state.screen === "consent";
+  $("exitBtn").hidden = !inSurvey;
+  $("langBtn").hidden = state.screen === "welcome";
+}
+
+function render() {
+  setChrome();
+  const main = $("main");
+  const L = t();
+  $("roadWrap").hidden = state.screen !== "q";
+  $("nav").hidden = state.screen !== "q";
+  main.classList.toggle("no-nav", state.screen !== "q");
+
+  if (state.screen === "welcome") {
+    main.innerHTML = `
+      <section class="hero fill">
+        <h1 lang="es">${esc(T.es.welcomeTitle)}</h1>
+        <p class="en" lang="en">${esc(T.en.welcomeTitle)}</p>
+        ${roadSVG(0, true)}
+        <p class="lead"><span lang="es">${esc(T.es.welcomeLead)}</span><br><span lang="en" class="muted">${esc(T.en.welcomeLead)}</span></p>
+        <div class="stack">
+          <button type="button" class="btn big" data-start="es" lang="es">${esc(T.es.startEs)}</button>
+          <button type="button" class="btn big" data-start="en" lang="en">${esc(T.en.startEn)}</button>
+        </div>
+      </section>`;
+  } else if (state.screen === "consent") {
+    main.innerHTML = `
+      <section class="screen-text fill">
+        <h2 class="q" id="qh" tabindex="-1" style="font-size:2rem;margin:1.5rem 0 1.2rem">${esc(L.consentTitle)}</h2>
+        ${L.consentBody.map(p => `<p>${esc(p)}</p>`).join("")}
+        <p><strong>${esc(L.consentQ)}</strong></p>
+        <div class="stack">
+          <button type="button" class="btn big" data-consent="yes">${esc(L.consentYes)}</button>
+          <button type="button" class="btn big secondary" data-consent="no">${esc(L.consentNo)}</button>
+        </div>
+      </section>`;
+  } else if (state.screen === "declined") {
+    main.innerHTML = `
+      <section class="screen-text fill">
+        <h2 class="q" id="qh" tabindex="-1" style="font-size:2rem;margin:1.5rem 0 1.2rem">${esc(L.declinedTitle)}</h2>
+        <p>${esc(L.declinedBody)}</p>
+        <div class="stack"><button type="button" class="btn big" data-home="1">${esc(L.home)}</button></div>
+      </section>`;
+  } else if (state.screen === "thanks") {
+    main.innerHTML = `
+      <section class="fill">
+        <h2 class="q" id="qh" tabindex="-1" style="font-size:2rem;margin-top:1.5rem">${esc(L.thanksTitle)}</h2>
+        ${roadSVG(TOTAL_Q + 1, true)}
+        <div class="fact"><h2>${esc(L.factTitle)}</h2><p>${esc(L.fact)}</p></div>
+        <div class="stack">
+          <p class="muted" id="thanksCount" aria-hidden="true" style="margin:0">${esc(L.thanksReturn(thanksLeft))}</p>
+          <button type="button" class="btn big" data-home="1">${esc(L.home)}</button>
+        </div>
+      </section>`;
+  } else if (state.screen === "q") {
+    renderQuestion(main);
+  }
+  focusHeading();
+}
+
+function focusHeading() {
+  window.scrollTo(0, 0);
+  const h = document.getElementById("qh") || $("main");
+  setTimeout(() => h.focus({ preventScroll: true }), 30);
+}
+
+function optionLabel(q, o) { return o[state.lang]; }
+
+function renderQuestion(main) {
+  const q = FLOW[state.step];
+  const L = t();
+  const a = state.answers[q.id];
+
+  // Progreso
+  let ptxt, cur;
+  if (q.profile) { ptxt = L.profileProgress(q.profile, PROFILE.length); cur = TOTAL_Q + 1; }
+  else { ptxt = L.progress(q.num, TOTAL_Q) + (q.part ? L.part(q.part, q.parts) : ""); cur = q.num; }
+  $("road").innerHTML = roadSVG(cur, false);
+  $("progressText").textContent = ptxt;
+
+  let body = "";
+  const intro = q.intro ? `<p class="q-intro">${esc(q.intro[state.lang])}</p>` : "";
+  const legend = `<legend>${intro}<h2 class="q" id="qh" tabindex="-1">${esc(q.text[state.lang])}</h2></legend>`;
+
+  if (q.type === "likert") {
+    body = `<fieldset aria-describedby="qhelp">${legend}
+      <p class="q-help" id="qhelp">${esc(L.likertHelp)}</p>
+      <div class="likert">
+        ${L.likert.map((lbl, i) => `
+          <label class="opt radio">
+            <input type="radio" name="${q.id}" value="${i + 1}" ${String(a) === String(i + 1) ? "checked" : ""}>
+            <span class="num" aria-hidden="true">${i + 1}</span>
+            <span class="lbl"><span class="sr-only">${i + 1}, </span>${esc(lbl)}</span>
+          </label>`).join("")}
+      </div></fieldset>`;
+  } else {
+    const isMulti = q.type === "multi";
+    let opts = q.options;
+    if (q.shuffle && state.order[q.id]) opts = state.order[q.id].map(c => q.options.find(o => o.code === c));
+    const help = !isMulti ? L.pickOne : (q.max ? L.pickUpTo(q.max) : L.pickAll);
+    const sel = isMulti ? (a || []) : a;
+    body = `<fieldset aria-describedby="qhelp">${legend}
+      <p class="q-help" id="qhelp">${esc(help)}</p>
+      <div class="opts">
+        ${opts.map(o => {
+          const checked = isMulti ? sel.includes(o.code) : sel === o.code;
+          return `<label class="opt ${isMulti ? "check" : "radio"}">
+            <input type="${isMulti ? "checkbox" : "radio"}" name="${q.id}" value="${esc(o.code)}" ${checked ? "checked" : ""}>
+            <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24">${isMulti
+              ? '<path d="M4 12.5l5 5L20 6.5" fill="none" stroke="#1D5C73" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'
+              : '<circle cx="12" cy="12" r="7" fill="#1D5C73"/>'}</svg></span>
+            <span>${esc(optionLabel(q, o))}</span>
+          </label>`; }).join("")}
+      </div>
+      ${q.other ? `<div class="other-field ${sel && sel.includes && sel.includes(q.other) ? "show" : ""}" id="otherWrap">
+        <label for="otherInput">${esc(L.otherLabel)}</label>
+        <input id="otherInput" type="text" maxlength="120" autocomplete="off" value="${esc(state.answers[q.id + "_otro"] || "")}">
+      </div>` : ""}
+      ${isMulti && q.max ? `<p class="counter" id="counter" aria-live="polite">${esc(L.counter((sel || []).length, q.max))}</p>` : ""}
+      </fieldset>`;
+  }
+  main.innerHTML = body + `<p class="hint" id="hint" aria-live="assertive"></p>`;
+
+  // Navegación
+  $("backBtn").textContent = L.back;
+  const last = state.step === FLOW.length - 1;
+  $("nextBtn").textContent = last ? L.send : L.next;
+  updateNext();
+  $("live").textContent = ptxt;
+}
+
+function isAnswered(q) {
+  const a = state.answers[q.id];
+  if (q.type === "multi") return Array.isArray(a) && a.length > 0;
+  return a != null && a !== "";
+}
+function updateNext() {
+  const q = FLOW[state.step];
+  $("nextBtn").setAttribute("aria-disabled", isAnswered(q) ? "false" : "true");
+}
+
+/* ============================================================
+   EVENTOS DE RESPUESTA
+   ============================================================ */
+$("main").addEventListener("change", e => {
+  const el = e.target;
+  if (state.screen !== "q" || !el.name) return;
+  const q = FLOW[state.step];
+  const L = t();
+  $("hint").textContent = "";
+
+  if (q.type === "likert") state.answers[q.id] = Number(el.value);
+  else if (q.type === "single") state.answers[q.id] = el.value;
+  else {
+    let cur = (state.answers[q.id] || []).slice();
+    const code = el.value;
+    const excl = q.exclusive || [];
+    if (el.checked) {
+      if (excl.includes(code)) cur = [code];                 // "Ninguna" / "Nada" deja solo esa
+      else {
+        cur = cur.filter(c => !excl.includes(c));
+        if (q.max && cur.length >= q.max) {                   // tope alcanzado
+          el.checked = false;
+          $("hint").textContent = L.maxHint(q.max);
+          return;
+        }
+        cur.push(code);
+      }
+    } else cur = cur.filter(c => c !== code);
+    state.answers[q.id] = cur;
+    document.querySelectorAll(`input[name="${q.id}"]`).forEach(i => { i.checked = cur.includes(i.value); });
+    if (q.max) $("counter").textContent = L.counter(cur.length, q.max);
+    if (q.other) {
+      const show = cur.includes(q.other);
+      $("otherWrap").classList.toggle("show", show);
+      if (!show) state.answers[q.id + "_otro"] = "";
+    }
+  }
+  updateNext();
+});
+$("main").addEventListener("input", e => {
+  if (e.target.id === "otherInput") state.answers[FLOW[state.step].id + "_otro"] = e.target.value.trim();
+});
+
+$("main").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.start) startSurvey(b.dataset.start);
+  else if (b.dataset.consent === "yes") { state.screen = "q"; state.step = 0; render(); }
+  else if (b.dataset.consent === "no") {
+    if (CONFIG.SAVE_DECLINED) enqueue(buildPayload({ consent: 0, completed: 0, reason: "rechazo" }));
+    state.saved = true; state.screen = "declined"; render(); startAutoHome(8);
+  }
+  else if (b.dataset.home) goHome();
+});
+
+$("nextBtn").addEventListener("click", () => {
+  const q = FLOW[state.step];
+  if (!isAnswered(q)) {
+    $("hint").textContent = q.type === "multi" ? t().needAny : t().needOne;
+    return;
+  }
+  if (state.step < FLOW.length - 1) { state.step++; render(); }
+  else finish();
+});
+$("backBtn").addEventListener("click", () => {
+  if (state.step > 0) { state.step--; render(); }
+  else { state.screen = "consent"; render(); }
+});
+
+/* ---------- Cabecera ---------- */
+$("langBtn").addEventListener("click", () => { state.lang = state.lang === "es" ? "en" : "es"; render(); });
+$("sizeBtn").addEventListener("click", () => {
+  const on = !document.documentElement.classList.contains("large-text");
+  document.documentElement.classList.toggle("large-text", on);
+  $("sizeBtn").setAttribute("aria-pressed", String(on));
+});
+$("exitBtn").addEventListener("click", () => {
+  const L = t();
+  $("exitTitle").textContent = L.exitTitle;
+  $("exitBody").textContent = CONFIG.SAVE_PARTIAL && Object.keys(state.answers).length ? L.exitBody : L.exitBodyNoSave;
+  $("exitStay").textContent = L.exitStay;
+  $("exitConfirm").textContent = L.exitConfirm;
+  $("exitDlg").showModal();
+});
+$("exitStay").addEventListener("click", () => $("exitDlg").close());
+$("exitConfirm").addEventListener("click", () => { $("exitDlg").close(); savePartial("salida"); goHome(); });
+
+/* ============================================================
+   FLUJO
+   ============================================================ */
+function startSurvey(lang) {
+  state.lang = lang;
+  state.answers = {};
+  state.step = 0;
+  state.saved = false;
+  state.responseId = uuid();
+  state.startedAt = Date.now();
+  state.order = {};
+  QUESTIONS.forEach(q => {
+    if (q.shuffle) {
+      const ex = q.exclusive || [];
+      state.order[q.id] = shuffle(q.options.filter(o => !ex.includes(o.code)).map(o => o.code)).concat(ex);
+    }
+  });
+  state.screen = "consent";
+  lastActivity = Date.now();
+  render();
+}
+
+function finish() {
+  enqueue(buildPayload({ consent: 1, completed: 1, reason: "completa" }));
+  state.saved = true;
+  state.screen = "thanks";
+  thanksLeft = CONFIG.THANKS_SECONDS;
+  render();
+  startAutoHome(CONFIG.THANKS_SECONDS);
+}
+
+function savePartial(reason) {
+  if (state.saved || !CONFIG.SAVE_PARTIAL) return;
+  if (!Object.keys(state.answers).length) return;
+  enqueue(buildPayload({ consent: 1, completed: 0, reason }));
+  state.saved = true;
+}
+
+function goHome() {
+  stopAutoHome();
+  if (["q", "consent"].includes(state.screen)) savePartial("salida");
+  state.screen = "welcome";
+  state.answers = {};
+  state.lang = "es";
+  document.documentElement.classList.remove("large-text");
+  $("sizeBtn").setAttribute("aria-pressed", "false");
+  render();
+}
+
+let autoTimer = null, thanksLeft = 0;
+function startAutoHome(seconds) {
+  stopAutoHome();
+  thanksLeft = seconds;
+  autoTimer = setInterval(() => {
+    thanksLeft--;
+    const c = $("thanksCount");
+    if (c) c.textContent = t().thanksReturn(Math.max(thanksLeft, 0));
+    if (thanksLeft <= 0) goHome();
+  }, 1000);
+}
+function stopAutoHome() { if (autoTimer) clearInterval(autoTimer); autoTimer = null; }
+
+/* ---------- Inactividad ---------- */
+let lastActivity = Date.now(), idleLeft = 0, idleOpen = false;
+["pointerdown", "keydown", "input"].forEach(ev =>
+  document.addEventListener(ev, () => { if (!idleOpen) lastActivity = Date.now(); }, { capture: true, passive: true }));
+
+setInterval(() => {
+  if (!["q", "consent"].includes(state.screen)) return;
+  if (!idleOpen && Date.now() - lastActivity > CONFIG.IDLE_SECONDS * 1000) {
+    const L = t();
+    idleOpen = true; idleLeft = CONFIG.WARNING_SECONDS;
+    $("idleTitle").textContent = L.idleTitle;
+    $("idleBody").textContent = L.idleBody(idleLeft);
+    $("idleStay").textContent = L.idleStay;
+    if ($("exitDlg").open) $("exitDlg").close();
+    $("idleDlg").showModal();
+  } else if (idleOpen) {
+    idleLeft--;
+    $("idleBody").textContent = t().idleBody(Math.max(idleLeft, 0));
+    if (idleLeft <= 0) {
+      idleOpen = false; $("idleDlg").close();
+      savePartial("inactividad"); goHome();
+    }
+  }
+}, 1000);
+$("idleStay").addEventListener("click", () => { idleOpen = false; lastActivity = Date.now(); $("idleDlg").close(); });
+$("idleDlg").addEventListener("cancel", e => { e.preventDefault(); idleOpen = false; lastActivity = Date.now(); $("idleDlg").close(); });
+
+/* ============================================================
+   DATOS: construir, guardar, enviar
+   ============================================================ */
+function buildPayload({ consent, completed, reason }) {
+  const a = state.answers;
+  const j = v => Array.isArray(v) ? v.join(";") : (v == null ? "" : v);
+  const cur = FLOW[state.step];
+  return {
+    token: CONFIG.TOKEN,
+    response_id: state.responseId || uuid(),
+    kiosk_id: CONFIG.KIOSK_ID, version: CONFIG.VERSION, lang: state.lang,
+    consent, completed, end_reason: reason,
+    last_step: consent ? (cur ? cur.id : "") : "",
+    started_at: new Date(state.startedAt || Date.now()).toISOString(),
+    finished_at: new Date().toISOString(),
+    duration_s: state.startedAt ? Math.round((Date.now() - state.startedAt) / 1000) : 0,
+    large_text: document.documentElement.classList.contains("large-text") ? 1 : 0,
+    p1: j(a.p1), p2: j(a.p2), p3: j(a.p3), p4: j(a.p4), p5a: j(a.p5a), p5b: j(a.p5b),
+    p6: j(a.p6), p6_correcta: a.p6 == null ? "" : (a.p6 === "6" ? 1 : 0),
+    p7: j(a.p7), p8: j(a.p8), p8_control_falsa: a.p8 ? (a.p8.includes("falsa_espanoles") ? 1 : 0) : "",
+    p9: j(a.p9), p10: j(a.p10), p10_otro: j(a.p10_otro),
+    edad: j(a.edad), procedencia: j(a.procedencia), compania: j(a.compania),
+    p4_orden: j(state.order.p4), p8_orden: j(state.order.p8)
+  };
+}
+
+function enqueue(payload) {
+  const arch = store.get(AKEY);
+  const copy = Object.assign({}, payload); delete copy.token;
+  arch.push(copy);
+  if (arch.length > 5000) arch.splice(0, arch.length - 5000);
+  store.set(AKEY, arch);
+  if (CONFIG.ENDPOINT) {
+    const q = store.get(QKEY); q.push(payload); store.set(QKEY, q);
+    flushQueue();
+  }
+}
+
+let flushing = false;
+async function flushQueue() {
+  if (!CONFIG.ENDPOINT || flushing) return;
+  flushing = true;
+  try {
+    let q = store.get(QKEY);
+    while (q.length) {
+      try {
+        // text/plain + no-cors evita la verificación CORS previa que Apps Script no responde
+        await fetch(CONFIG.ENDPOINT, {
+          method: "POST", mode: "no-cors", keepalive: true,
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(q[0])
+        });
+        q.shift(); store.set(QKEY, q);
+      } catch (err) { break; }   // sin red: se reintenta más tarde
+    }
+  } finally { flushing = false; updateStaff(); }
+}
+setInterval(flushQueue, CONFIG.RETRY_SECONDS * 1000);
+window.addEventListener("online", flushQueue);
+
+/* ============================================================
+   PANEL DEL PERSONAL: tocar 5 veces el nombre de la sala en 3 s
+   ============================================================ */
+let taps = [];
+$("roomName").addEventListener("pointerdown", () => {
+  const now = Date.now();
+  taps = taps.filter(x => now - x < 3000); taps.push(now);
+  if (taps.length >= 5) { taps = []; updateStaff(); $("staffDlg").showModal(); }
+});
+function updateStaff() {
+  const arch = store.get(AKEY), q = store.get(QKEY);
+  const done = arch.filter(r => r.completed === 1).length;
+  $("staffStats").innerHTML = `
+    <dt>Envío a Google</dt><dd>${CONFIG.ENDPOINT ? "Configurado" : "Sin configurar (modo demostración)"}</dd>
+    <dt>Pendientes de envío</dt><dd>${q.length}</dd>
+    <dt>Guardadas en este equipo</dt><dd>${arch.length}</dd>
+    <dt>Completas</dt><dd>${done}</dd>
+    <dt>Equipo</dt><dd>${esc(CONFIG.KIOSK_ID)}</dd>
+    <dt>Conexión</dt><dd>${navigator.onLine ? "En línea" : "Sin conexión"}</dd>`;
+}
+$("staffRetry").addEventListener("click", () => { flushQueue(); updateStaff(); });
+$("staffClose").addEventListener("click", () => $("staffDlg").close());
+$("staffCsv").addEventListener("click", () => {
+  const rows = store.get(AKEY);
+  const cell = v => { const s = v == null ? "" : String(v); return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const csv = [FIELDS.join(",")].concat(rows.map(r => FIELDS.map(f => cell(r[f])).join(","))).join("\n");
+  const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url; link.download = `respaldo_encuesta_${CONFIG.KIOSK_ID}_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+});
+
+/* ---------- Inicio ---------- */
+render();
+flushQueue();
+</script>
+</body>
+</html>
